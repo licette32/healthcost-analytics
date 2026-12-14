@@ -17,7 +17,7 @@ La base representa la actividad clínica y de cobertura de pacientes sintéticos
 
 Hay una relación N:N entre pacientes y profesionales, resuelta mediante `encounters`: un paciente puede atenderse con varios profesionales y un profesional atender a muchos pacientes.
 
-Synthea es un generador de pacientes sintéticos; no contiene datos reales de salud. La copia local está en `raw_data/*.csv` y no se versiona. El respaldo en S3 queda como `[completar: verificar el respaldo en S3 raw/]`.
+Synthea es un generador de pacientes sintéticos; no contiene datos reales de salud. La copia local está en `raw_data/*.csv` y no se versiona. No se usó S3 para respaldos; la migración a AWS se describe en la sección d).
 
 | Tabla | Filas | Clave / relaciones |
 |---|---|---|
@@ -120,14 +120,31 @@ Herramientas locales y para qué se usó cada una:
 - **Metabase** — dashboard y visualizaciones.
 - **Git y GitHub** — control de versiones y publicación del repositorio.
 
-`[completar: despliegue en AWS — EC2 y Security Group. Servicios, accesos por IP o dominio]`
+### Despliegue en AWS
+
+El despliegue se realizó en una instancia EC2 `t3.small` con Amazon Linux 2023 en la región `us-east-2`, con 8 GiB gp3 y 2 GB de swap. En la instancia corre el mismo Docker Compose que en local — PostgreSQL, pgAdmin y Metabase — con volúmenes persistentes para PostgreSQL y Metabase. La persistencia se verificó con `docker compose down` (sin `-v`) y `docker compose up -d`: los datos y el dashboard se conservaron.
+
+Los datos se migraron con `pg_dump`, `scp` y `pg_restore`: 53.346 encuentros, 1.171 pacientes y 1.171 segmentos.
+
+El Security Group deja abierto el puerto 4000 (Metabase); los puertos 22 (SSH) y 8080 (pgAdmin) están restringidos a la IP de administración, y el 5432 (PostgreSQL) queda cerrado. La cuenta se administra con un usuario IAM administrador con MFA y cuenta con una alerta de gasto cero en AWS Budgets. En Metabase se creó un usuario de consulta sin permiso para crear consultas. No se usaron S3 ni RDS: la base corre en el contenedor de PostgreSQL de la instancia.
 
 ## e) Reproducción y acceso
 
-`[completar: dependen del despliegue en AWS. El orden de ejecución local está en docs/sql_y_roles.md]`
+El orden de ejecución local está en `docs/sql_y_roles.md`. El flujo de datos hasta el acceso de los usuarios en AWS es:
+
+```mermaid
+flowchart LR
+    CSV["CSV de Synthea"] --> NB["Notebooks 01 y 02"]
+    NB --> PG[("PostgreSQL local<br/>public + analytics")]
+    PG -->|"pg_dump → scp → pg_restore"| EC2["EC2 · Docker Compose<br/>(3 contenedores)"]
+    EC2 --> PSQL[("PostgreSQL<br/>volumen persistente")]
+    EC2 --> PGA["pgAdmin :8080"]
+    EC2 --> MB["Metabase :4000<br/>volumen persistente"]
+    MB -->|"puerto 4000"| USERS["Usuarios"]
+```
 
 ## f) Conclusiones
 
-`[completar: cierre una vez terminado el despliegue — qué se logró frente a lo propuesto y cuál es el siguiente paso]`
+Se cumplió el pipeline propuesto: limpieza y carga de las ocho tablas, modelo en estrella, dashboard de cinco pestañas y segmentación con K-Means, con conciliación entre `public` y `analytics` en cero. El despliegue se cerró en EC2 con Docker Compose y acceso a Metabase por el puerto 4000; no se usaron S3 ni RDS, y la migración se hizo con `pg_dump`, `scp` y `pg_restore`. Quedan como trabajo futuro HTTPS/dominio propio e IP elástica, además de las limitaciones ya documentadas.
 
-El enlace de acceso y las credenciales van solo en la tarea de Academy.
+El enlace de acceso y las credenciales se entregan en Academy y en Crew Control.

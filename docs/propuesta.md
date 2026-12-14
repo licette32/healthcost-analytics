@@ -136,8 +136,14 @@ flowchart LR
 - [x] `sql/02_schema_analytics.sql` puebla `analytics` (conteo de `fact_encounters` = `public.encounters`).
 - [x] Metabase conectado a PostgreSQL muestra las 5 pestañas (4 más segmentación opcional; ver `docs/analisis_dashboard.md`).
 - [x] `docker compose up -d` levanta los 3 servicios en local, y el dashboard sobrevive a un `docker compose down` sin `-v` seguido de `up -d`.
-- [ ] Acceso en EC2 por `:4000`. `[completar: IP o dominio]`
+- [x] Acceso en EC2 por `:4000` (enlace y credenciales en Academy y Crew Control).
+- [x] EC2 `t3.small` con Amazon Linux 2023 en `us-east-2`, 8 GiB gp3 y 2 GB de swap; Docker Compose con PostgreSQL, pgAdmin y Metabase y volúmenes persistentes para PostgreSQL y Metabase, verificados con `docker compose down` y `up -d`.
+- [x] Security Group: `:4000` abierto; `:22` y `:8080` solo desde la IP de administración; `:5432` cerrado.
+- [x] Usuario IAM administrador con MFA y alerta de gasto cero en AWS Budgets.
+- [x] Migración con `pg_dump`, `scp` y `pg_restore` (53.346 encuentros, 1.171 pacientes y 1.171 segmentos).
+- [x] Usuario de consulta en Metabase sin permiso para crear consultas.
 - [x] (Bonus) Notebook 02 genera los segmentos y los persiste en `analytics.patient_segments`.
+- S3 y RDS: no se usaron en el despliegue final.
 
 ## 8. Cronograma tentativo
 
