@@ -1,0 +1,29 @@
+# Secretos y entorno
+.env
+.venv/
+venv/
+
+# Datos: originales y salida del ETL, NO versionar
+raw_data/
+clean_data/*
+!clean_data/.gitkeep
+*.docx
+dataset/
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Respaldos y claves
+*.sql.dump
+*.dump
+*.backup
+*.pem
+*.ppk
+
+# IDE / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
