@@ -70,16 +70,6 @@ ORDER BY pct_costo DESC;
 --La caída del costo desde 2016 se concentra en los procedimientos; con este dataset no se puede determinar la causa. 
 -- El costo de medicamentos de los últimos años está subestimado: se atribuye al encuentro en que empieza la receta y no incluye todas las dispensas posteriores.
 
---9. Costo anual en millones (2011-2019)
-
-SELECT d.year AS anio,
-       ROUND(SUM(f.full_cost) / 1000000, 1) AS costo_millones
-FROM analytics.fact_encounters f
-JOIN analytics.dim_date d ON d.date_id = f.encounter_date_id
-WHERE d.periodo_parejo
-GROUP BY 1
-ORDER BY 1;
-
 
 -- 9b. Costo anual por componente (2011-2019), verificación
 SELECT d.year AS anio,
@@ -112,22 +102,6 @@ WHERE d.periodo_parejo
 GROUP BY 1
 ORDER BY 1;
 
---12. Encuentros por día según el mes (promedio 2011-2019)
-
-WITH dias AS (
-  SELECT month, COUNT(*) AS dias
-  FROM analytics.dim_date
-  WHERE periodo_parejo
-  GROUP BY month
-)
-SELECT d.month AS mes,
-       ROUND(COUNT(*)::numeric / x.dias, 1) AS encuentros_por_dia
-FROM analytics.fact_encounters f
-JOIN analytics.dim_date d ON d.date_id = f.encounter_date_id
-JOIN dias x ON x.month = d.month
-WHERE d.periodo_parejo
-GROUP BY d.month, x.dias
-ORDER BY 1;
 
 -- 13. Costo por paciente según tramo de edad (2011-2019)
 
@@ -220,25 +194,7 @@ GROUP BY 1
 ORDER BY costo DESC
 LIMIT 10;
 
--- 19. Pacientes vs encuentros según uso (2011-2019)
--- Los cortes son una suposición: ajustarlos si la distribución queda en una sola barra.
-WITH x AS (
-  SELECT f.patient_id, COUNT(*) AS n
-  FROM analytics.fact_encounters f
-  JOIN analytics.dim_date d ON d.date_id = f.encounter_date_id
-  WHERE d.periodo_parejo
-  GROUP BY 1
-)
-SELECT CASE WHEN n <= 10 THEN '1 a 10'
-            WHEN n <= 20 THEN '11 a 20'
-            WHEN n <= 30 THEN '21 a 30'
-            WHEN n <= 50 THEN '31 a 50'
-            ELSE 'más de 50' END AS encuentros_por_paciente,
-       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS pct_pacientes,
-       ROUND(100.0 * SUM(n) / SUM(SUM(n)) OVER (), 1) AS pct_encuentros
-FROM x
-GROUP BY 1
-ORDER BY MIN(n);
+
 
 
 -- Pestaña 4: ¿Quién paga y dónde están los pacientes?
